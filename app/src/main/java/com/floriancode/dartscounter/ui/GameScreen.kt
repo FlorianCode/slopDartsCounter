@@ -55,7 +55,7 @@ import com.floriancode.dartscounter.sound.DartSoundPlayer
 @Composable
 fun GameScreen(viewModel: GameViewModel, state: GameState) {
     var input by rememberSaveable { mutableStateOf("") }
-    var selectedMultiplier by rememberSaveable { mutableStateOf<Multiplier?>(null) }
+    var selectedMultiplier by rememberSaveable { mutableStateOf(Multiplier.SINGLE) }
     var confirmNewGame by rememberSaveable { mutableStateOf(false) }
     val context = LocalContext.current
     val soundPlayer = remember { DartSoundPlayer(context.applicationContext) }
@@ -78,23 +78,23 @@ fun GameScreen(viewModel: GameViewModel, state: GameState) {
         viewModel.throwDart(number, multiplier)
         soundPlayer.play()
         if (viewModel.inputMethod == InputMethod.MULTIPLIER_THEN_NUMBER) {
-            selectedMultiplier = null
+            selectedMultiplier = Multiplier.SINGLE
         }
     }
 
     val onUndo: () -> Unit = {
         viewModel.undo()
-        selectedMultiplier = null
+        selectedMultiplier = Multiplier.SINGLE
     }
 
     val onEndTurn: () -> Unit = {
         viewModel.endTurn()
-        selectedMultiplier = null
+        selectedMultiplier = Multiplier.SINGLE
     }
 
     LaunchedEffect(state.revision, viewModel.inputMethod) {
         input = ""
-        selectedMultiplier = null
+        selectedMultiplier = Multiplier.SINGLE
     }
 
     Scaffold(
@@ -114,7 +114,7 @@ fun GameScreen(viewModel: GameViewModel, state: GameState) {
                 navigationIcon = {
                     IconButton(
                         onClick = {
-                            selectedMultiplier = null
+                            selectedMultiplier = Multiplier.SINGLE
                             viewModel.toggleInputMethod()
                         }
                     ) {

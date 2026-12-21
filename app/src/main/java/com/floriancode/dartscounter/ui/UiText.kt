@@ -29,12 +29,12 @@ fun FinishRule.description(): String = when (this) {
 
 fun InputMethod.displayName(): String = when (this) {
     InputMethod.NUMBER_THEN_MULTIPLIER -> "Zahl → S/D/T"
-    InputMethod.MULTIPLIER_THEN_NUMBER -> "D/T → Zahl"
+    InputMethod.MULTIPLIER_THEN_NUMBER -> "Direkt · S/D/T"
 }
 
 fun InputMethod.description(): String = when (this) {
     InputMethod.NUMBER_THEN_MULTIPLIER -> "Ziffern eingeben und danach Single, Double oder Triple antippen"
-    InputMethod.MULTIPLIER_THEN_NUMBER -> "Vor jedem Wurf Double oder Triple wählen, dann eine Zahl von 1 bis 20 oder 25 antippen"
+    InputMethod.MULTIPLIER_THEN_NUMBER -> "Standard ist Single. Optional vor dem nächsten Wurf Double oder Triple wählen, dann eine Zahl antippen"
 }
 
 fun Multiplier.shortDisplayName(): String = when (this) {

@@ -1,5 +1,6 @@
 package com.floriancode.dartscounter.ui
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -27,11 +28,11 @@ import com.floriancode.dartscounter.game.Multiplier
 fun GameBottomBar(
     inputMethod: InputMethod,
     input: String,
-    selectedMultiplier: Multiplier?,
+    selectedMultiplier: Multiplier,
     canUndo: Boolean,
     canEndTurn: Boolean,
     onInputChange: (String) -> Unit,
-    onMultiplierChange: (Multiplier?) -> Unit,
+    onMultiplierChange: (Multiplier) -> Unit,
     onThrow: (Int, Multiplier) -> Unit,
     onUndo: () -> Unit,
     onEndTurn: () -> Unit
@@ -198,10 +199,10 @@ private fun NumberMultiplierRow(
 
 @Composable
 private fun MultiplierThenNumberKeypad(
-    selectedMultiplier: Multiplier?,
+    selectedMultiplier: Multiplier,
     canUndo: Boolean,
     canEndTurn: Boolean,
-    onMultiplierChange: (Multiplier?) -> Unit,
+    onMultiplierChange: (Multiplier) -> Unit,
     onThrow: (Int, Multiplier) -> Unit,
     onUndo: () -> Unit,
     onEndTurn: () -> Unit
@@ -214,7 +215,11 @@ private fun MultiplierThenNumberKeypad(
                         text = multiplier.shortDisplayName(),
                         onClick = {
                             onMultiplierChange(
-                                if (selectedMultiplier == multiplier) null else multiplier
+                                if (selectedMultiplier == multiplier) {
+                                    Multiplier.SINGLE
+                                } else {
+                                    multiplier
+                                }
                             )
                         },
                         modifier = Modifier
@@ -223,7 +228,7 @@ private fun MultiplierThenNumberKeypad(
                         role = if (selectedMultiplier == multiplier) {
                             KeyRole.SELECTED
                         } else {
-                            KeyRole.MULTIPLIER
+                            KeyRole.MODIFIER
                         }
                     )
                 }
@@ -262,12 +267,7 @@ private fun MultiplierThenNumberKeypad(
                     Box(modifier = Modifier.weight(1f)) {
                         CalculatorButton(
                             text = number.toString(),
-                            onClick = {
-                                selectedMultiplier?.let { multiplier ->
-                                    onThrow(number, multiplier)
-                                }
-                            },
-                            enabled = selectedMultiplier != null,
+                            onClick = { onThrow(number, selectedMultiplier) },
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .height(56.dp),
@@ -282,12 +282,8 @@ private fun MultiplierThenNumberKeypad(
             Box(modifier = Modifier.weight(1f)) {
                 CalculatorButton(
                     text = "25",
-                    onClick = {
-                        selectedMultiplier?.let { multiplier ->
-                            onThrow(25, multiplier)
-                        }
-                    },
-                    enabled = selectedMultiplier != null && selectedMultiplier != Multiplier.TRIPLE,
+                    onClick = { onThrow(25, selectedMultiplier) },
+                    enabled = selectedMultiplier != Multiplier.TRIPLE,
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(56.dp),
@@ -310,6 +306,7 @@ private fun MultiplierThenNumberKeypad(
 private enum class KeyRole {
     NUMBER,
     MULTIPLIER,
+    MODIFIER,
     SELECTED,
     ACTION
 }
@@ -323,13 +320,13 @@ private fun CalculatorButton(
     role: KeyRole
 ) {
     val containerColor = when (role) {
-        KeyRole.NUMBER -> MaterialTheme.colorScheme.surfaceContainerHighest
+        KeyRole.NUMBER, KeyRole.MODIFIER -> MaterialTheme.colorScheme.surfaceContainerHighest
         KeyRole.MULTIPLIER -> MaterialTheme.colorScheme.primaryContainer
         KeyRole.SELECTED -> MaterialTheme.colorScheme.primary
         KeyRole.ACTION -> MaterialTheme.colorScheme.secondaryContainer
     }
     val contentColor = when (role) {
-        KeyRole.NUMBER -> MaterialTheme.colorScheme.onSurface
+        KeyRole.NUMBER, KeyRole.MODIFIER -> MaterialTheme.colorScheme.onSurface
         KeyRole.MULTIPLIER -> MaterialTheme.colorScheme.onPrimaryContainer
         KeyRole.SELECTED -> MaterialTheme.colorScheme.onPrimary
         KeyRole.ACTION -> MaterialTheme.colorScheme.onSecondaryContainer
@@ -342,7 +339,12 @@ private fun CalculatorButton(
         enabled = enabled,
         shape = RoundedCornerShape(16.dp),
         color = containerColor.copy(alpha = alpha),
-        contentColor = contentColor.copy(alpha = alpha)
+        contentColor = contentColor.copy(alpha = alpha),
+        border = if (role == KeyRole.SELECTED) {
+            BorderStroke(2.dp, MaterialTheme.colorScheme.primary)
+        } else {
+            null
+        }
     ) {
         Box(
             modifier = Modifier
@@ -353,7 +355,11 @@ private fun CalculatorButton(
             Text(
                 text = text,
                 fontSize = if (text.length > 2) 16.sp else 24.sp,
-                fontWeight = FontWeight.Medium,
+                fontWeight = if (role == KeyRole.SELECTED) {
+                    FontWeight.Bold
+                } else {
+                    FontWeight.Medium
+                },
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
