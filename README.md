@@ -8,7 +8,7 @@ Native Android-Darts-Counter im Material-You-Design des Google-Calculators. Die 
 - 1 bis 8 Spieler mit Namenseingabe zu jedem neuen Spiel
 - Straight Out, Single Out, Double Out, Triple Out und Master Out
 - Zwei während des Spiels umschaltbare Eingabemethoden
-- Fixiertes Keypad am unteren Bildschirmrand mit integriertem Undo und Zugende
+- Stabiler Tastaturbereich direkt unter der Checkout-Kachel, ohne Loch oder Größenänderung während des Spiels; Undo und Zugende integriert
 - Kurzer Dart-Aufprall-Sound bei jeder Wurf-Eingabe, gesteuert über die Medienlautstärke
 - Wurfanzeige und Finish-Vorschläge passend zum aktiven Spieler auf eigenen Kacheln
 - Kürzeste Checkout-Vorschläge für die noch verfügbaren Darts des laufenden Zugs

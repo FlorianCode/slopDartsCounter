@@ -130,10 +130,42 @@ fun GameScreen(viewModel: GameViewModel, state: GameState) {
                     containerColor = MaterialTheme.colorScheme.background
                 )
             )
-        },
-        bottomBar = {
+        }
+    ) { innerPadding ->
+        Column(
+            modifier = Modifier
+                .padding(innerPadding)
+                .fillMaxSize()
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 12.dp)
+            ) {
+                PlayerScoreRow(state)
+                Spacer(modifier = Modifier.height(12.dp))
+                ScoreDisplay(
+                    state = state,
+                    currentPlayer = currentPlayer,
+                    input = input
+                )
+                Spacer(modifier = Modifier.height(8.dp))
+                ThrowInfoTile(state, currentPlayer)
+                if (winner == null) {
+                    Spacer(modifier = Modifier.height(8.dp))
+                    CheckoutInfoTile(checkouts, dartsLeft)
+                } else {
+                    Spacer(modifier = Modifier.height(12.dp))
+                    WinnerCard(viewModel, state, winner)
+                    Spacer(modifier = Modifier.height(12.dp))
+                }
+            }
             if (winner == null) {
                 GameBottomBar(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .weight(1f),
                     inputMethod = viewModel.inputMethod,
                     input = input,
                     selectedMultiplier = selectedMultiplier,
@@ -146,32 +178,6 @@ fun GameScreen(viewModel: GameViewModel, state: GameState) {
                     onEndTurn = onEndTurn
                 )
             }
-        }
-    ) { innerPadding ->
-        Column(
-            modifier = Modifier
-                .padding(innerPadding)
-                .fillMaxSize()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 12.dp)
-        ) {
-            PlayerScoreRow(state)
-            Spacer(modifier = Modifier.height(12.dp))
-            ScoreDisplay(
-                state = state,
-                currentPlayer = currentPlayer,
-                input = input
-            )
-            Spacer(modifier = Modifier.height(8.dp))
-            ThrowInfoTile(state, currentPlayer)
-            if (winner == null) {
-                Spacer(modifier = Modifier.height(8.dp))
-                CheckoutInfoTile(checkouts, dartsLeft)
-            } else {
-                Spacer(modifier = Modifier.height(12.dp))
-                WinnerCard(viewModel, state, winner)
-            }
-            Spacer(modifier = Modifier.height(12.dp))
         }
     }
 

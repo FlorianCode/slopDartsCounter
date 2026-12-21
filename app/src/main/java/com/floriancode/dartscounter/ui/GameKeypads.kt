@@ -26,6 +26,7 @@ import com.floriancode.dartscounter.game.Multiplier
 
 @Composable
 fun GameBottomBar(
+    modifier: Modifier,
     inputMethod: InputMethod,
     input: String,
     selectedMultiplier: Multiplier,
@@ -38,17 +39,19 @@ fun GameBottomBar(
     onEndTurn: () -> Unit
 ) {
     Surface(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = modifier,
         shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
         color = MaterialTheme.colorScheme.surfaceContainerLow
     ) {
         Column(
             modifier = Modifier
+                .fillMaxSize()
                 .navigationBarsPadding()
                 .padding(horizontal = 8.dp, vertical = 8.dp)
         ) {
             when (inputMethod) {
                 InputMethod.NUMBER_THEN_MULTIPLIER -> NumberThenMultiplierKeypad(
+                    modifier = Modifier.fillMaxSize(),
                     input = input,
                     canUndo = canUndo,
                     canEndTurn = canEndTurn,
@@ -58,6 +61,7 @@ fun GameBottomBar(
                     onEndTurn = onEndTurn
                 )
                 InputMethod.MULTIPLIER_THEN_NUMBER -> MultiplierThenNumberKeypad(
+                    modifier = Modifier.fillMaxSize(),
                     selectedMultiplier = selectedMultiplier,
                     canUndo = canUndo,
                     canEndTurn = canEndTurn,
@@ -73,6 +77,7 @@ fun GameBottomBar(
 
 @Composable
 private fun NumberThenMultiplierKeypad(
+    modifier: Modifier,
     input: String,
     canUndo: Boolean,
     canEndTurn: Boolean,
@@ -98,7 +103,10 @@ private fun NumberThenMultiplierKeypad(
         }
     }
 
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(
+        modifier = modifier.fillMaxSize(),
+        verticalArrangement = Arrangement.SpaceBetween
+    ) {
         NumberMultiplierRow(
             numbers = listOf("7", "8", "9"),
             actionText = "S",
@@ -199,6 +207,7 @@ private fun NumberMultiplierRow(
 
 @Composable
 private fun MultiplierThenNumberKeypad(
+    modifier: Modifier,
     selectedMultiplier: Multiplier,
     canUndo: Boolean,
     canEndTurn: Boolean,
@@ -207,7 +216,10 @@ private fun MultiplierThenNumberKeypad(
     onUndo: () -> Unit,
     onEndTurn: () -> Unit
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    Column(
+        modifier = modifier.fillMaxSize(),
+        verticalArrangement = Arrangement.SpaceBetween
+    ) {
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             listOf(Multiplier.DOUBLE, Multiplier.TRIPLE).forEach { multiplier ->
                 Box(modifier = Modifier.weight(1f)) {
