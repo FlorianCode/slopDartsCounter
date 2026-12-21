@@ -9,8 +9,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -29,11 +27,11 @@ import com.floriancode.dartscounter.game.Multiplier
 fun GameBottomBar(
     inputMethod: InputMethod,
     input: String,
-    selectedMultiplier: Multiplier,
+    selectedMultiplier: Multiplier?,
     canUndo: Boolean,
     canEndTurn: Boolean,
     onInputChange: (String) -> Unit,
-    onMultiplierChange: (Multiplier) -> Unit,
+    onMultiplierChange: (Multiplier?) -> Unit,
     onThrow: (Int, Multiplier) -> Unit,
     onUndo: () -> Unit,
     onEndTurn: () -> Unit
@@ -138,12 +136,14 @@ private fun NumberThenMultiplierKeypad(
             onAction = { onThrow(0, Multiplier.SINGLE) }
         )
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.Center) {
+            Box(modifier = Modifier.weight(1f)) {
                 CalculatorButton(
                     text = "↶",
                     onClick = onUndo,
                     enabled = canUndo,
-                    modifier = Modifier.size(58.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(62.dp),
                     role = KeyRole.ACTION
                 )
             }
@@ -153,7 +153,7 @@ private fun NumberThenMultiplierKeypad(
                 enabled = canEndTurn,
                 modifier = Modifier
                     .weight(3f)
-                    .height(58.dp),
+                    .height(62.dp),
                 role = KeyRole.ACTION
             )
         }
@@ -171,21 +171,25 @@ private fun NumberMultiplierRow(
 ) {
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         numbers.forEach { number ->
-            Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.Center) {
+            Box(modifier = Modifier.weight(1f)) {
                 CalculatorButton(
                     text = number,
                     onClick = { onNumber(number) },
-                    modifier = Modifier.size(58.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(62.dp),
                     role = KeyRole.NUMBER
                 )
             }
         }
-        Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.Center) {
+        Box(modifier = Modifier.weight(1f)) {
             CalculatorButton(
                 text = actionText,
                 onClick = onAction,
                 enabled = actionEnabled,
-                modifier = Modifier.size(58.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(62.dp),
                 role = actionRole
             )
         }
@@ -194,22 +198,28 @@ private fun NumberMultiplierRow(
 
 @Composable
 private fun MultiplierThenNumberKeypad(
-    selectedMultiplier: Multiplier,
+    selectedMultiplier: Multiplier?,
     canUndo: Boolean,
     canEndTurn: Boolean,
-    onMultiplierChange: (Multiplier) -> Unit,
+    onMultiplierChange: (Multiplier?) -> Unit,
     onThrow: (Int, Multiplier) -> Unit,
     onUndo: () -> Unit,
     onEndTurn: () -> Unit
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            Multiplier.entries.forEach { multiplier ->
-                Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.Center) {
+            listOf(Multiplier.DOUBLE, Multiplier.TRIPLE).forEach { multiplier ->
+                Box(modifier = Modifier.weight(1f)) {
                     CalculatorButton(
                         text = multiplier.shortDisplayName(),
-                        onClick = { onMultiplierChange(multiplier) },
-                        modifier = Modifier.size(52.dp),
+                        onClick = {
+                            onMultiplierChange(
+                                if (selectedMultiplier == multiplier) null else multiplier
+                            )
+                        },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(56.dp),
                         role = if (selectedMultiplier == multiplier) {
                             KeyRole.SELECTED
                         } else {
@@ -218,20 +228,24 @@ private fun MultiplierThenNumberKeypad(
                     )
                 }
             }
-            Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.Center) {
+            Box(modifier = Modifier.weight(1f)) {
                 CalculatorButton(
                     text = "Miss",
                     onClick = { onThrow(0, Multiplier.SINGLE) },
-                    modifier = Modifier.size(52.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(56.dp),
                     role = KeyRole.ACTION
                 )
             }
-            Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.Center) {
+            Box(modifier = Modifier.weight(1f)) {
                 CalculatorButton(
                     text = "↶",
                     onClick = onUndo,
                     enabled = canUndo,
-                    modifier = Modifier.size(52.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(56.dp),
                     role = KeyRole.ACTION
                 )
             }
@@ -245,11 +259,18 @@ private fun MultiplierThenNumberKeypad(
         ).forEach { numbers ->
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 numbers.forEach { number ->
-                    Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.Center) {
+                    Box(modifier = Modifier.weight(1f)) {
                         CalculatorButton(
                             text = number.toString(),
-                            onClick = { onThrow(number, selectedMultiplier) },
-                            modifier = Modifier.size(52.dp),
+                            onClick = {
+                                selectedMultiplier?.let { multiplier ->
+                                    onThrow(number, multiplier)
+                                }
+                            },
+                            enabled = selectedMultiplier != null,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(56.dp),
                             role = KeyRole.NUMBER
                         )
                     }
@@ -258,12 +279,18 @@ private fun MultiplierThenNumberKeypad(
         }
 
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.Center) {
+            Box(modifier = Modifier.weight(1f)) {
                 CalculatorButton(
                     text = "25",
-                    onClick = { onThrow(25, selectedMultiplier) },
-                    enabled = selectedMultiplier != Multiplier.TRIPLE,
-                    modifier = Modifier.size(52.dp),
+                    onClick = {
+                        selectedMultiplier?.let { multiplier ->
+                            onThrow(25, multiplier)
+                        }
+                    },
+                    enabled = selectedMultiplier != null && selectedMultiplier != Multiplier.TRIPLE,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(56.dp),
                     role = KeyRole.NUMBER
                 )
             }
@@ -273,7 +300,7 @@ private fun MultiplierThenNumberKeypad(
                 enabled = canEndTurn,
                 modifier = Modifier
                     .weight(4f)
-                    .height(52.dp),
+                    .height(56.dp),
                 role = KeyRole.ACTION
             )
         }
@@ -313,7 +340,7 @@ private fun CalculatorButton(
         onClick = onClick,
         modifier = modifier,
         enabled = enabled,
-        shape = CircleShape,
+        shape = RoundedCornerShape(16.dp),
         color = containerColor.copy(alpha = alpha),
         contentColor = contentColor.copy(alpha = alpha)
     ) {

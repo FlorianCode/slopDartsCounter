@@ -55,7 +55,7 @@ import com.floriancode.dartscounter.sound.DartSoundPlayer
 @Composable
 fun GameScreen(viewModel: GameViewModel, state: GameState) {
     var input by rememberSaveable { mutableStateOf("") }
-    var selectedMultiplier by rememberSaveable { mutableStateOf(Multiplier.SINGLE) }
+    var selectedMultiplier by rememberSaveable { mutableStateOf<Multiplier?>(null) }
     var confirmNewGame by rememberSaveable { mutableStateOf(false) }
     val context = LocalContext.current
     val soundPlayer = remember { DartSoundPlayer(context.applicationContext) }
@@ -77,10 +77,24 @@ fun GameScreen(viewModel: GameViewModel, state: GameState) {
     val onThrow: (Int, Multiplier) -> Unit = { number, multiplier ->
         viewModel.throwDart(number, multiplier)
         soundPlayer.play()
+        if (viewModel.inputMethod == InputMethod.MULTIPLIER_THEN_NUMBER) {
+            selectedMultiplier = null
+        }
+    }
+
+    val onUndo: () -> Unit = {
+        viewModel.undo()
+        selectedMultiplier = null
+    }
+
+    val onEndTurn: () -> Unit = {
+        viewModel.endTurn()
+        selectedMultiplier = null
     }
 
     LaunchedEffect(state.revision, viewModel.inputMethod) {
         input = ""
+        selectedMultiplier = null
     }
 
     Scaffold(
@@ -98,7 +112,12 @@ fun GameScreen(viewModel: GameViewModel, state: GameState) {
                     }
                 },
                 navigationIcon = {
-                    IconButton(onClick = viewModel::toggleInputMethod) {
+                    IconButton(
+                        onClick = {
+                            selectedMultiplier = null
+                            viewModel.toggleInputMethod()
+                        }
+                    ) {
                         Text(text = "⇄", fontSize = 24.sp)
                     }
                 },
@@ -123,8 +142,8 @@ fun GameScreen(viewModel: GameViewModel, state: GameState) {
                     onInputChange = { input = it },
                     onMultiplierChange = { selectedMultiplier = it },
                     onThrow = onThrow,
-                    onUndo = viewModel::undo,
-                    onEndTurn = viewModel::endTurn
+                    onUndo = onUndo,
+                    onEndTurn = onEndTurn
                 )
             }
         }
@@ -141,9 +160,7 @@ fun GameScreen(viewModel: GameViewModel, state: GameState) {
             ScoreDisplay(
                 state = state,
                 currentPlayer = currentPlayer,
-                input = input,
-                inputMethod = viewModel.inputMethod,
-                selectedMultiplier = selectedMultiplier
+                input = input
             )
             Spacer(modifier = Modifier.height(8.dp))
             ThrowInfoTile(state, currentPlayer)
@@ -218,9 +235,7 @@ private fun PlayerScoreRow(state: GameState) {
 private fun ScoreDisplay(
     state: GameState,
     currentPlayer: PlayerState,
-    input: String,
-    inputMethod: InputMethod,
-    selectedMultiplier: Multiplier
+    input: String
 ) {
     val inputNumber = input.toIntOrNull()
     val invalidInput = input.isNotEmpty() && inputNumber != null &&
@@ -229,11 +244,11 @@ private fun ScoreDisplay(
     Surface(
         modifier = Modifier
             .fillMaxWidth()
-            .height(170.dp),
+            .height(148.dp),
         shape = RoundedCornerShape(28.dp),
         color = MaterialTheme.colorScheme.surfaceContainerLow
     ) {
-        Column(modifier = Modifier.padding(20.dp)) {
+        Column(modifier = Modifier.padding(16.dp)) {
             Row {
                 Text(
                     text = currentPlayer.name,
@@ -253,7 +268,7 @@ private fun ScoreDisplay(
                 text = input.ifEmpty { currentPlayer.remaining.toString() },
                 modifier = Modifier.fillMaxWidth(),
                 textAlign = TextAlign.End,
-                fontSize = 64.sp,
+                fontSize = 60.sp,
                 fontWeight = FontWeight.Light,
                 maxLines = 1
             )
@@ -261,8 +276,6 @@ private fun ScoreDisplay(
                 text = when {
                     invalidInput -> "Gültig sind 1–20 oder 25"
                     input.isNotEmpty() -> "${currentPlayer.remaining} verbleibend · S, D oder T wählen"
-                    inputMethod == InputMethod.MULTIPLIER_THEN_NUMBER ->
-                        "${currentPlayer.remaining} verbleibend · ${selectedMultiplier.displayName()} aktiv"
                     else -> "${state.startingScore} Start · verbleibender Score"
                 },
                 modifier = Modifier.fillMaxWidth(),

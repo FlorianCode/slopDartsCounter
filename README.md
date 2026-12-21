@@ -37,11 +37,11 @@ Die Eingabemethode kann im Setup und während des Spiels über das **⇄-Symbol*
 
 Zuerst die geworfene Zahl eingeben und danach **S**, **D** oder **T** antippen. Beispielsweise ergeben `2`, `0`, `T` einen Triple 20. Über `25` und anschließend `S` oder `D` werden outer Bull beziehungsweise Bull eingegeben.
 
-### S/D/T → Zahl
+### D/T → Zahl
 
-Zuerst **S**, **D** oder **T** auswählen. Der aktive Multiplikator ist farbig hervorgehoben. Danach einen der eigenen Buttons für **1–20** oder **25** antippen. Bei aktivem Triple ist 25 gesperrt. Der Multiplikator bleibt bis zur nächsten Auswahl aktiv.
+Vor jedem Wurf **D** oder **T** auswählen. Die aktive Taste ist farbig hervorgehoben; erneutes Drücken deaktiviert sie. Die Zahlentasten für **1–20** und **25** sind erst nach dieser Auswahl aktiv. Nach jedem Wurf wird die Auswahl zurückgesetzt, sodass vor dem nächsten Dart erneut **D** oder **T** gewählt werden muss. Bei aktivem Triple ist 25 gesperrt. Eine Single-Taste gibt es in diesem Modus nicht.
 
-In beiden Modi zählt **Miss** einen Dart mit null Punkten und löst ebenfalls den Sound aus. Bei **Zahl → S/D/T** ertönt der Sound erst mit der Bestätigung durch **S**, **D** oder **T**, bei **S/D/T → Zahl** sofort mit dem Zahlen-Button. **↶** nimmt die letzte Aktion zurück und **Zug vorzeitig beenden** wechselt vor dem dritten Dart zum nächsten Spieler; beide Aktionen bleiben stumm.
+In beiden Modi zählt **Miss** einen Dart mit null Punkten und löst ebenfalls den Sound aus. Bei **Zahl → S/D/T** ertönt der Sound erst mit der Bestätigung durch **S**, **D** oder **T**, bei **D/T → Zahl** sofort mit dem Zahlen-Button. **↶** nimmt die letzte Aktion zurück und **Zug vorzeitig beenden** wechselt vor dem dritten Dart zum nächsten Spieler; beide Aktionen bleiben stumm.
 
 ## Build
 
