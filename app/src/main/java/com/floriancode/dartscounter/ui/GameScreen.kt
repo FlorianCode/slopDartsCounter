@@ -242,13 +242,11 @@ private fun ScoreDisplay(
         inputNumber !in 1..20 && inputNumber != 25 && inputNumber != 0
 
     Surface(
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(148.dp),
+        modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(28.dp),
         color = MaterialTheme.colorScheme.surfaceContainerLow
     ) {
-        Column(modifier = Modifier.padding(16.dp)) {
+        Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp)) {
             Row {
                 Text(
                     text = currentPlayer.name,
