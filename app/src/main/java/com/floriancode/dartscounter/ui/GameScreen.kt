@@ -155,6 +155,7 @@ fun GameScreen(viewModel: GameViewModel, state: GameState) {
                 if (winner == null) {
                     Spacer(modifier = Modifier.height(8.dp))
                     CheckoutInfoTile(checkouts, dartsLeft)
+                    Spacer(modifier = Modifier.height(8.dp))
                 } else {
                     Spacer(modifier = Modifier.height(12.dp))
                     WinnerCard(viewModel, state, winner)
