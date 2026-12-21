@@ -3,10 +3,8 @@ package com.floriancode.dartscounter.ui
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -20,7 +18,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.IconButton
@@ -31,64 +28,78 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.floriancode.dartscounter.game.BustReason
+import com.floriancode.dartscounter.game.CheckoutFinder
 import com.floriancode.dartscounter.game.GameState
 import com.floriancode.dartscounter.game.GameViewModel
+import com.floriancode.dartscounter.game.InputMethod
 import com.floriancode.dartscounter.game.Multiplier
 import com.floriancode.dartscounter.game.PlayerState
+import com.floriancode.dartscounter.sound.DartSoundPlayer
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun GameScreen(viewModel: GameViewModel, state: GameState) {
     var input by rememberSaveable { mutableStateOf("") }
+    var selectedMultiplier by rememberSaveable { mutableStateOf(Multiplier.SINGLE) }
     var confirmNewGame by rememberSaveable { mutableStateOf(false) }
+    val context = LocalContext.current
+    val soundPlayer = remember { DartSoundPlayer(context.applicationContext) }
     val currentPlayer = state.players[state.currentPlayerIndex]
     val winner = state.winnerIndex?.let { state.players[it] }
+    val dartsLeft = (3 - state.currentTurn.size).coerceIn(0, 3)
+    val checkouts = remember(currentPlayer.remaining, state.finishRule, dartsLeft) {
+        CheckoutFinder.find(
+            remaining = currentPlayer.remaining,
+            finishRule = state.finishRule,
+            maxDarts = dartsLeft
+        )
+    }
 
-    LaunchedEffect(state.revision) {
+    DisposableEffect(soundPlayer) {
+        onDispose { soundPlayer.release() }
+    }
+
+    val onThrow: (Int, Multiplier) -> Unit = { number, multiplier ->
+        viewModel.throwDart(number, multiplier)
+        soundPlayer.play()
+    }
+
+    LaunchedEffect(state.revision, viewModel.inputMethod) {
         input = ""
-    }
-
-    fun appendNumber(value: String) {
-        val candidate = when {
-            value == "25" -> "25"
-            input == "0" -> value
-            else -> input + value
-        }
-        val number = candidate.toIntOrNull()
-        if (candidate.length <= 2 && number != null && number in 0..25) {
-            input = candidate
-        }
-    }
-
-    fun canThrow(multiplier: Multiplier): Boolean {
-        val number = input.toIntOrNull() ?: return false
-        return number in 1..20 || number == 25 && multiplier != Multiplier.TRIPLE
     }
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             CenterAlignedTopAppBar(
-                title = { Text("Darts") },
+                title = {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text(text = "Darts", style = MaterialTheme.typography.titleMedium)
+                        Text(
+                            text = viewModel.inputMethod.displayName(),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                },
                 navigationIcon = {
-                    IconButton(
-                        onClick = viewModel::undo,
-                        enabled = state.revision > 0
-                    ) {
-                        Text(text = "↶", fontSize = 26.sp)
+                    IconButton(onClick = viewModel::toggleInputMethod) {
+                        Text(text = "⇄", fontSize = 24.sp)
                     }
                 },
                 actions = {
@@ -100,6 +111,22 @@ fun GameScreen(viewModel: GameViewModel, state: GameState) {
                     containerColor = MaterialTheme.colorScheme.background
                 )
             )
+        },
+        bottomBar = {
+            if (winner == null) {
+                GameBottomBar(
+                    inputMethod = viewModel.inputMethod,
+                    input = input,
+                    selectedMultiplier = selectedMultiplier,
+                    canUndo = state.revision > 0,
+                    canEndTurn = state.currentTurn.isNotEmpty(),
+                    onInputChange = { input = it },
+                    onMultiplierChange = { selectedMultiplier = it },
+                    onThrow = onThrow,
+                    onUndo = viewModel::undo,
+                    onEndTurn = viewModel::endTurn
+                )
+            }
         }
     ) { innerPadding ->
         Column(
@@ -111,51 +138,21 @@ fun GameScreen(viewModel: GameViewModel, state: GameState) {
         ) {
             PlayerScoreRow(state)
             Spacer(modifier = Modifier.height(12.dp))
-            ScoreDisplay(state, currentPlayer, input)
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    text = resultMessage(state),
-                    modifier = Modifier.weight(1f),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                if (input.isNotEmpty()) {
-                    TextButton(onClick = { input = "" }) {
-                        Text("C")
-                    }
-                }
-            }
-            Text(
-                text = if (state.currentTurn.isEmpty()) {
-                    "Noch kein Dart in diesem Zug"
-                } else {
-                    "Dieser Zug: ${state.currentTurn.joinToString(" · ") { it.displayName() }}"
-                },
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+            ScoreDisplay(
+                state = state,
+                currentPlayer = currentPlayer,
+                input = input,
+                inputMethod = viewModel.inputMethod,
+                selectedMultiplier = selectedMultiplier
             )
             Spacer(modifier = Modifier.height(8.dp))
-
-            if (winner != null) {
-                WinnerCard(viewModel, state, winner)
+            ThrowInfoTile(state, currentPlayer)
+            if (winner == null) {
+                Spacer(modifier = Modifier.height(8.dp))
+                CheckoutInfoTile(checkouts, dartsLeft)
             } else {
-                CalculatorKeypad(
-                    input = input,
-                    canThrow = ::canThrow,
-                    onNumber = ::appendNumber,
-                    onBackspace = { input = input.dropLast(1) },
-                    onMiss = { viewModel.throwDart(0, Multiplier.SINGLE) },
-                    onThrow = { number, multiplier ->
-                        viewModel.throwDart(number, multiplier)
-                    }
-                )
-                TextButton(
-                    onClick = viewModel::endTurn,
-                    enabled = state.currentTurn.isNotEmpty(),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Text("Zug vorzeitig beenden")
-                }
+                Spacer(modifier = Modifier.height(12.dp))
+                WinnerCard(viewModel, state, winner)
             }
             Spacer(modifier = Modifier.height(12.dp))
         }
@@ -218,13 +215,21 @@ private fun PlayerScoreRow(state: GameState) {
 }
 
 @Composable
-private fun ScoreDisplay(state: GameState, currentPlayer: PlayerState, input: String) {
+private fun ScoreDisplay(
+    state: GameState,
+    currentPlayer: PlayerState,
+    input: String,
+    inputMethod: InputMethod,
+    selectedMultiplier: Multiplier
+) {
     val inputNumber = input.toIntOrNull()
     val invalidInput = input.isNotEmpty() && inputNumber != null &&
         inputNumber !in 1..20 && inputNumber != 25 && inputNumber != 0
 
     Surface(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(170.dp),
         shape = RoundedCornerShape(28.dp),
         color = MaterialTheme.colorScheme.surfaceContainerLow
     ) {
@@ -239,6 +244,7 @@ private fun ScoreDisplay(state: GameState, currentPlayer: PlayerState, input: St
                 )
                 Text(
                     text = state.finishRule.displayName(),
+                    maxLines = 1,
                     style = MaterialTheme.typography.labelLarge,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -255,10 +261,14 @@ private fun ScoreDisplay(state: GameState, currentPlayer: PlayerState, input: St
                 text = when {
                     invalidInput -> "Gültig sind 1–20 oder 25"
                     input.isNotEmpty() -> "${currentPlayer.remaining} verbleibend · S, D oder T wählen"
+                    inputMethod == InputMethod.MULTIPLIER_THEN_NUMBER ->
+                        "${currentPlayer.remaining} verbleibend · ${selectedMultiplier.displayName()} aktiv"
                     else -> "${state.startingScore} Start · verbleibender Score"
                 },
                 modifier = Modifier.fillMaxWidth(),
                 textAlign = TextAlign.End,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
                 style = MaterialTheme.typography.bodySmall,
                 color = if (invalidInput) {
                     MaterialTheme.colorScheme.error
@@ -271,132 +281,75 @@ private fun ScoreDisplay(state: GameState, currentPlayer: PlayerState, input: St
 }
 
 @Composable
-private fun CalculatorKeypad(
-    input: String,
-    canThrow: (Multiplier) -> Boolean,
-    onNumber: (String) -> Unit,
-    onBackspace: () -> Unit,
-    onMiss: () -> Unit,
-    onThrow: (Int, Multiplier) -> Unit
-) {
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        KeypadRow(
-            numbers = listOf("7", "8", "9"),
-            actionText = "S",
-            actionEnabled = canThrow(Multiplier.SINGLE),
-            onNumber = onNumber,
-            onAction = {
-                input.toIntOrNull()?.let { onThrow(it, Multiplier.SINGLE) }
-            }
-        )
-        KeypadRow(
-            numbers = listOf("4", "5", "6"),
-            actionText = "D",
-            actionEnabled = canThrow(Multiplier.DOUBLE),
-            onNumber = onNumber,
-            onAction = {
-                input.toIntOrNull()?.let { onThrow(it, Multiplier.DOUBLE) }
-            }
-        )
-        KeypadRow(
-            numbers = listOf("1", "2", "3"),
-            actionText = "T",
-            actionEnabled = canThrow(Multiplier.TRIPLE),
-            onNumber = onNumber,
-            onAction = {
-                input.toIntOrNull()?.let { onThrow(it, Multiplier.TRIPLE) }
-            }
-        )
-        KeypadRow(
-            numbers = listOf("0", "25", "⌫"),
-            actionText = "Miss",
-            actionEnabled = true,
-            actionRole = KeyRole.ACTION,
-            onNumber = { value ->
-                if (value == "⌫") onBackspace() else onNumber(value)
-            },
-            onAction = onMiss
-        )
+private fun ThrowInfoTile(state: GameState, currentPlayer: PlayerState) {
+    val lastTurn = state.completedTurns.lastOrNull {
+        it.playerIndex == state.currentPlayerIndex
     }
+    val (title, value) = when {
+        state.currentTurn.isNotEmpty() -> {
+            "${currentPlayer.name} · dieser Zug" to
+                state.currentTurn.joinToString(" · ") { it.displayName() }
+        }
+        lastTurn != null -> {
+            "${currentPlayer.name} · letzter Zug" to buildString {
+                append(lastTurn.darts.joinToString(" · ") { it.displayName() })
+                if (lastTurn.bust) append(" · Bust")
+                if (lastTurn.won) append(" · Game Shot")
+                if (!lastTurn.bust && !lastTurn.won) append(" → ${lastTurn.endRemaining}")
+            }
+        }
+        else -> "${currentPlayer.name} · Würfe" to "Noch kein Dart geworfen"
+    }
+    InfoTile(title = title, value = value)
 }
 
 @Composable
-private fun KeypadRow(
-    numbers: List<String>,
-    actionText: String,
-    actionEnabled: Boolean,
-    onNumber: (String) -> Unit,
-    onAction: () -> Unit,
-    actionRole: KeyRole = KeyRole.MULTIPLIER
-) {
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        numbers.forEach { number ->
-            CalculatorButton(
-                text = number,
-                onClick = { onNumber(number) },
-                modifier = Modifier
-                    .weight(1f)
-                    .aspectRatio(1f),
-                role = KeyRole.NUMBER
+private fun CheckoutInfoTile(checkouts: List<List<com.floriancode.dartscounter.game.Dart>>, dartsLeft: Int) {
+    val title = if (dartsLeft == 1) {
+        "Finish mit 1 Dart"
+    } else {
+        "Finish mit bis zu $dartsLeft Darts"
+    }
+    val value = if (checkouts.isEmpty()) {
+        "Kein gültiges Finish in diesem Zug"
+    } else {
+        checkouts.take(2).joinToString("   ·   ") { checkout ->
+            checkout.joinToString(" + ") { it.displayName() }
+        }
+    }
+    InfoTile(title = title, value = value)
+}
+
+@Composable
+private fun InfoTile(title: String, value: String) {
+    Surface(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(76.dp),
+        shape = RoundedCornerShape(20.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerLow
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(horizontal = 16.dp, vertical = 10.dp),
+            verticalArrangement = Arrangement.Center
+        ) {
+            Text(
+                text = title,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                style = MaterialTheme.typography.labelLarge
+            )
+            Spacer(modifier = Modifier.height(4.dp))
+            Text(
+                text = value,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
-        CalculatorButton(
-            text = actionText,
-            onClick = onAction,
-            enabled = actionEnabled,
-            modifier = Modifier
-                .weight(1f)
-                .aspectRatio(1f),
-            role = actionRole
-        )
-    }
-}
-
-private enum class KeyRole {
-    NUMBER,
-    MULTIPLIER,
-    ACTION
-}
-
-@Composable
-private fun CalculatorButton(
-    text: String,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    enabled: Boolean = true,
-    role: KeyRole
-) {
-    val containerColor = when (role) {
-        KeyRole.NUMBER -> MaterialTheme.colorScheme.surfaceContainerHighest
-        KeyRole.MULTIPLIER -> MaterialTheme.colorScheme.primaryContainer
-        KeyRole.ACTION -> MaterialTheme.colorScheme.secondaryContainer
-    }
-    val contentColor = when (role) {
-        KeyRole.NUMBER -> MaterialTheme.colorScheme.onSurface
-        KeyRole.MULTIPLIER -> MaterialTheme.colorScheme.onPrimaryContainer
-        KeyRole.ACTION -> MaterialTheme.colorScheme.onSecondaryContainer
-    }
-
-    Button(
-        onClick = onClick,
-        modifier = modifier,
-        enabled = enabled,
-        shape = CircleShape,
-        colors = ButtonDefaults.buttonColors(
-            containerColor = containerColor,
-            contentColor = contentColor,
-            disabledContainerColor = containerColor.copy(alpha = 0.38f),
-            disabledContentColor = contentColor.copy(alpha = 0.38f)
-        ),
-        elevation = ButtonDefaults.buttonElevation(defaultElevation = 0.dp),
-        contentPadding = PaddingValues(2.dp)
-    ) {
-        Text(
-            text = text,
-            fontSize = if (text.length > 2) 16.sp else 24.sp,
-            fontWeight = FontWeight.Medium,
-            maxLines = 1
-        )
     }
 }
 
@@ -432,21 +385,6 @@ private fun WinnerCard(viewModel: GameViewModel, state: GameState, winner: Playe
             ) {
                 Text("Neues Spiel")
             }
-        }
-    }
-}
-
-private fun resultMessage(state: GameState): String {
-    val result = state.lastResult ?: return "Zahl eingeben, dann S, D oder T wählen."
-    val name = state.players[result.playerIndex].name
-    return when (result.bustReason) {
-        BustReason.OVER_SCORE -> "$name: Bust – zu viele Punkte."
-        BustReason.INVALID_FINISH -> "$name: Bust – Finish nicht erlaubt."
-        BustReason.DEAD_SCORE -> "$name: Bust – Restscore nicht auscheckbar."
-        null -> if (result.won) {
-            "$name: Game Shot!"
-        } else {
-            "$name: ${result.dart.displayName()} · ${result.dart.score} Punkte"
         }
     }
 }

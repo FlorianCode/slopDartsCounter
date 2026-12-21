@@ -5,6 +5,11 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 
+enum class InputMethod {
+    NUMBER_THEN_MULTIPLIER,
+    MULTIPLIER_THEN_NUMBER
+}
+
 class GameViewModel : ViewModel() {
     var scoreMode by mutableStateOf(ScoreMode.SCORE_501)
         private set
@@ -13,6 +18,9 @@ class GameViewModel : ViewModel() {
         private set
 
     var finishRule by mutableStateOf(FinishRule.DOUBLE)
+        private set
+
+    var inputMethod by mutableStateOf(InputMethod.NUMBER_THEN_MULTIPLIER)
         private set
 
     var playerNames by mutableStateOf(List(2) { "" })
@@ -43,6 +51,17 @@ class GameViewModel : ViewModel() {
 
     fun updateFinishRule(rule: FinishRule) {
         finishRule = rule
+    }
+
+    fun updateInputMethod(method: InputMethod) {
+        inputMethod = method
+    }
+
+    fun toggleInputMethod() {
+        inputMethod = when (inputMethod) {
+            InputMethod.NUMBER_THEN_MULTIPLIER -> InputMethod.MULTIPLIER_THEN_NUMBER
+            InputMethod.MULTIPLIER_THEN_NUMBER -> InputMethod.NUMBER_THEN_MULTIPLIER
+        }
     }
 
     fun setPlayerCount(count: Int) {

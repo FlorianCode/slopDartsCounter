@@ -7,10 +7,14 @@ Native Android-Darts-Counter im Material-You-Design des Google-Calculators. Die 
 - 301, 501 und frei wählbarer Startscore von 1 bis 2000
 - 1 bis 8 Spieler mit Namenseingabe zu jedem neuen Spiel
 - Straight Out, Single Out, Double Out, Triple Out und Master Out
+- Zwei während des Spiels umschaltbare Eingabemethoden
+- Fixiertes Keypad am unteren Bildschirmrand mit integriertem Undo und Zugende
+- Kurzer Dart-Aufprall-Sound bei jeder Wurf-Eingabe, gesteuert über die Medienlautstärke
+- Wurfanzeige und Finish-Vorschläge passend zum aktiven Spieler auf eigenen Kacheln
+- Kürzeste Checkout-Vorschläge für die noch verfügbaren Darts des laufenden Zugs
 - Einzelne Darts mit Single, Double, Triple, outer Bull, Bull und Miss
 - Automatischer Spielerwechsel nach drei Darts
 - Bust bei zu vielen Punkten, ungültigem Finish und nicht auscheckbarem Restscore
-- Zug vorzeitig beenden und letzte Aktion zurücknehmen
 - Dynamische Material-You-Farben sowie helles und dunkles Design
 
 ## Finish-Regeln
@@ -27,7 +31,17 @@ Bei Double Out und Master Out ist ein verbleibender Score von 1 ein Bust. Bei Tr
 
 ## Bedienung
 
-Zuerst die geworfene Zahl eingeben und danach **S**, **D** oder **T** antippen. Beispielsweise ergeben `2`, `0`, `T` einen Triple 20. Über `25` und anschließend `S` oder `D` werden outer Bull beziehungsweise Bull eingegeben. **Miss** zählt einen Dart mit null Punkten.
+Die Eingabemethode kann im Setup und während des Spiels über das **⇄-Symbol** oben links gewechselt werden.
+
+### Zahl → S/D/T
+
+Zuerst die geworfene Zahl eingeben und danach **S**, **D** oder **T** antippen. Beispielsweise ergeben `2`, `0`, `T` einen Triple 20. Über `25` und anschließend `S` oder `D` werden outer Bull beziehungsweise Bull eingegeben.
+
+### S/D/T → Zahl
+
+Zuerst **S**, **D** oder **T** auswählen. Der aktive Multiplikator ist farbig hervorgehoben. Danach einen der eigenen Buttons für **1–20** oder **25** antippen. Bei aktivem Triple ist 25 gesperrt. Der Multiplikator bleibt bis zur nächsten Auswahl aktiv.
+
+In beiden Modi zählt **Miss** einen Dart mit null Punkten und löst ebenfalls den Sound aus. Bei **Zahl → S/D/T** ertönt der Sound erst mit der Bestätigung durch **S**, **D** oder **T**, bei **S/D/T → Zahl** sofort mit dem Zahlen-Button. **↶** nimmt die letzte Aktion zurück und **Zug vorzeitig beenden** wechselt vor dem dritten Dart zum nächsten Spieler; beide Aktionen bleiben stumm.
 
 ## Build
 

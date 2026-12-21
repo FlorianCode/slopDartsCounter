@@ -108,8 +108,8 @@ class DartsGame(
         val exact = dart.score == scoreBefore
         val bustReason = when {
             dart.score > scoreBefore -> BustReason.OVER_SCORE
-            exact && !allowsFinish(dart) -> BustReason.INVALID_FINISH
-            dart.score < scoreBefore && isDeadRemaining(scoreBefore - dart.score) -> BustReason.DEAD_SCORE
+            exact && !allowsFinish(dart, state.finishRule) -> BustReason.INVALID_FINISH
+            dart.score < scoreBefore && isDeadScore(scoreBefore - dart.score, state.finishRule) -> BustReason.DEAD_SCORE
             else -> null
         }
         val won = exact && bustReason == null
@@ -236,17 +236,18 @@ class DartsGame(
         return true
     }
 
-    private fun allowsFinish(dart: Dart): Boolean = when (state.finishRule) {
-        FinishRule.STRAIGHT -> true
-        FinishRule.SINGLE -> dart.multiplier == Multiplier.SINGLE
-        FinishRule.DOUBLE -> dart.multiplier == Multiplier.DOUBLE
-        FinishRule.TRIPLE -> dart.multiplier == Multiplier.TRIPLE
-        FinishRule.MASTER -> dart.multiplier == Multiplier.DOUBLE || dart.multiplier == Multiplier.TRIPLE
-    }
+}
 
-    private fun isDeadRemaining(remaining: Int): Boolean = when (state.finishRule) {
-        FinishRule.DOUBLE, FinishRule.MASTER -> remaining == 1
-        FinishRule.TRIPLE -> remaining <= 2
-        FinishRule.STRAIGHT, FinishRule.SINGLE -> false
-    }
+internal fun allowsFinish(dart: Dart, finishRule: FinishRule): Boolean = when (finishRule) {
+    FinishRule.STRAIGHT -> true
+    FinishRule.SINGLE -> dart.multiplier == Multiplier.SINGLE
+    FinishRule.DOUBLE -> dart.multiplier == Multiplier.DOUBLE
+    FinishRule.TRIPLE -> dart.multiplier == Multiplier.TRIPLE
+    FinishRule.MASTER -> dart.multiplier == Multiplier.DOUBLE || dart.multiplier == Multiplier.TRIPLE
+}
+
+internal fun isDeadScore(remaining: Int, finishRule: FinishRule): Boolean = when (finishRule) {
+    FinishRule.DOUBLE, FinishRule.MASTER -> remaining == 1
+    FinishRule.TRIPLE -> remaining <= 2
+    FinishRule.STRAIGHT, FinishRule.SINGLE -> false
 }

@@ -1,0 +1,335 @@
+package com.floriancode.dartscounter.ui
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.floriancode.dartscounter.game.InputMethod
+import com.floriancode.dartscounter.game.Multiplier
+
+@Composable
+fun GameBottomBar(
+    inputMethod: InputMethod,
+    input: String,
+    selectedMultiplier: Multiplier,
+    canUndo: Boolean,
+    canEndTurn: Boolean,
+    onInputChange: (String) -> Unit,
+    onMultiplierChange: (Multiplier) -> Unit,
+    onThrow: (Int, Multiplier) -> Unit,
+    onUndo: () -> Unit,
+    onEndTurn: () -> Unit
+) {
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerLow
+    ) {
+        Column(
+            modifier = Modifier
+                .navigationBarsPadding()
+                .padding(horizontal = 8.dp, vertical = 8.dp)
+        ) {
+            when (inputMethod) {
+                InputMethod.NUMBER_THEN_MULTIPLIER -> NumberThenMultiplierKeypad(
+                    input = input,
+                    canUndo = canUndo,
+                    canEndTurn = canEndTurn,
+                    onInputChange = onInputChange,
+                    onThrow = onThrow,
+                    onUndo = onUndo,
+                    onEndTurn = onEndTurn
+                )
+                InputMethod.MULTIPLIER_THEN_NUMBER -> MultiplierThenNumberKeypad(
+                    selectedMultiplier = selectedMultiplier,
+                    canUndo = canUndo,
+                    canEndTurn = canEndTurn,
+                    onMultiplierChange = onMultiplierChange,
+                    onThrow = onThrow,
+                    onUndo = onUndo,
+                    onEndTurn = onEndTurn
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun NumberThenMultiplierKeypad(
+    input: String,
+    canUndo: Boolean,
+    canEndTurn: Boolean,
+    onInputChange: (String) -> Unit,
+    onThrow: (Int, Multiplier) -> Unit,
+    onUndo: () -> Unit,
+    onEndTurn: () -> Unit
+) {
+    fun canThrow(multiplier: Multiplier): Boolean {
+        val number = input.toIntOrNull() ?: return false
+        return number in 1..20 || number == 25 && multiplier != Multiplier.TRIPLE
+    }
+
+    fun appendNumber(value: String) {
+        val candidate = when {
+            value == "25" -> "25"
+            input == "0" -> value
+            else -> input + value
+        }
+        val number = candidate.toIntOrNull()
+        if (candidate.length <= 2 && number != null && number in 0..25) {
+            onInputChange(candidate)
+        }
+    }
+
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        NumberMultiplierRow(
+            numbers = listOf("7", "8", "9"),
+            actionText = "S",
+            actionEnabled = canThrow(Multiplier.SINGLE),
+            onNumber = ::appendNumber,
+            onAction = {
+                input.toIntOrNull()?.let { onThrow(it, Multiplier.SINGLE) }
+            }
+        )
+        NumberMultiplierRow(
+            numbers = listOf("4", "5", "6"),
+            actionText = "D",
+            actionEnabled = canThrow(Multiplier.DOUBLE),
+            onNumber = ::appendNumber,
+            onAction = {
+                input.toIntOrNull()?.let { onThrow(it, Multiplier.DOUBLE) }
+            }
+        )
+        NumberMultiplierRow(
+            numbers = listOf("1", "2", "3"),
+            actionText = "T",
+            actionEnabled = canThrow(Multiplier.TRIPLE),
+            onNumber = ::appendNumber,
+            onAction = {
+                input.toIntOrNull()?.let { onThrow(it, Multiplier.TRIPLE) }
+            }
+        )
+        NumberMultiplierRow(
+            numbers = listOf("0", "25", "⌫"),
+            actionText = "Miss",
+            actionEnabled = true,
+            actionRole = KeyRole.ACTION,
+            onNumber = { value ->
+                if (value == "⌫") onInputChange(input.dropLast(1)) else appendNumber(value)
+            },
+            onAction = { onThrow(0, Multiplier.SINGLE) }
+        )
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.Center) {
+                CalculatorButton(
+                    text = "↶",
+                    onClick = onUndo,
+                    enabled = canUndo,
+                    modifier = Modifier.size(58.dp),
+                    role = KeyRole.ACTION
+                )
+            }
+            CalculatorButton(
+                text = "Zug vorzeitig beenden",
+                onClick = onEndTurn,
+                enabled = canEndTurn,
+                modifier = Modifier
+                    .weight(3f)
+                    .height(58.dp),
+                role = KeyRole.ACTION
+            )
+        }
+    }
+}
+
+@Composable
+private fun NumberMultiplierRow(
+    numbers: List<String>,
+    actionText: String,
+    actionEnabled: Boolean,
+    onNumber: (String) -> Unit,
+    onAction: () -> Unit,
+    actionRole: KeyRole = KeyRole.MULTIPLIER
+) {
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        numbers.forEach { number ->
+            Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.Center) {
+                CalculatorButton(
+                    text = number,
+                    onClick = { onNumber(number) },
+                    modifier = Modifier.size(58.dp),
+                    role = KeyRole.NUMBER
+                )
+            }
+        }
+        Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.Center) {
+            CalculatorButton(
+                text = actionText,
+                onClick = onAction,
+                enabled = actionEnabled,
+                modifier = Modifier.size(58.dp),
+                role = actionRole
+            )
+        }
+    }
+}
+
+@Composable
+private fun MultiplierThenNumberKeypad(
+    selectedMultiplier: Multiplier,
+    canUndo: Boolean,
+    canEndTurn: Boolean,
+    onMultiplierChange: (Multiplier) -> Unit,
+    onThrow: (Int, Multiplier) -> Unit,
+    onUndo: () -> Unit,
+    onEndTurn: () -> Unit
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            Multiplier.entries.forEach { multiplier ->
+                Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.Center) {
+                    CalculatorButton(
+                        text = multiplier.shortDisplayName(),
+                        onClick = { onMultiplierChange(multiplier) },
+                        modifier = Modifier.size(52.dp),
+                        role = if (selectedMultiplier == multiplier) {
+                            KeyRole.SELECTED
+                        } else {
+                            KeyRole.MULTIPLIER
+                        }
+                    )
+                }
+            }
+            Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.Center) {
+                CalculatorButton(
+                    text = "Miss",
+                    onClick = { onThrow(0, Multiplier.SINGLE) },
+                    modifier = Modifier.size(52.dp),
+                    role = KeyRole.ACTION
+                )
+            }
+            Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.Center) {
+                CalculatorButton(
+                    text = "↶",
+                    onClick = onUndo,
+                    enabled = canUndo,
+                    modifier = Modifier.size(52.dp),
+                    role = KeyRole.ACTION
+                )
+            }
+        }
+
+        listOf(
+            listOf(1, 2, 3, 4, 5),
+            listOf(6, 7, 8, 9, 10),
+            listOf(11, 12, 13, 14, 15),
+            listOf(16, 17, 18, 19, 20)
+        ).forEach { numbers ->
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                numbers.forEach { number ->
+                    Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.Center) {
+                        CalculatorButton(
+                            text = number.toString(),
+                            onClick = { onThrow(number, selectedMultiplier) },
+                            modifier = Modifier.size(52.dp),
+                            role = KeyRole.NUMBER
+                        )
+                    }
+                }
+            }
+        }
+
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.Center) {
+                CalculatorButton(
+                    text = "25",
+                    onClick = { onThrow(25, selectedMultiplier) },
+                    enabled = selectedMultiplier != Multiplier.TRIPLE,
+                    modifier = Modifier.size(52.dp),
+                    role = KeyRole.NUMBER
+                )
+            }
+            CalculatorButton(
+                text = "Zug vorzeitig beenden",
+                onClick = onEndTurn,
+                enabled = canEndTurn,
+                modifier = Modifier
+                    .weight(4f)
+                    .height(52.dp),
+                role = KeyRole.ACTION
+            )
+        }
+    }
+}
+
+private enum class KeyRole {
+    NUMBER,
+    MULTIPLIER,
+    SELECTED,
+    ACTION
+}
+
+@Composable
+private fun CalculatorButton(
+    text: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    role: KeyRole
+) {
+    val containerColor = when (role) {
+        KeyRole.NUMBER -> MaterialTheme.colorScheme.surfaceContainerHighest
+        KeyRole.MULTIPLIER -> MaterialTheme.colorScheme.primaryContainer
+        KeyRole.SELECTED -> MaterialTheme.colorScheme.primary
+        KeyRole.ACTION -> MaterialTheme.colorScheme.secondaryContainer
+    }
+    val contentColor = when (role) {
+        KeyRole.NUMBER -> MaterialTheme.colorScheme.onSurface
+        KeyRole.MULTIPLIER -> MaterialTheme.colorScheme.onPrimaryContainer
+        KeyRole.SELECTED -> MaterialTheme.colorScheme.onPrimary
+        KeyRole.ACTION -> MaterialTheme.colorScheme.onSecondaryContainer
+    }
+    val alpha = if (enabled) 1f else 0.38f
+
+    Surface(
+        onClick = onClick,
+        modifier = modifier,
+        enabled = enabled,
+        shape = CircleShape,
+        color = containerColor.copy(alpha = alpha),
+        contentColor = contentColor.copy(alpha = alpha)
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(4.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(
+                text = text,
+                fontSize = if (text.length > 2) 16.sp else 24.sp,
+                fontWeight = FontWeight.Medium,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+    }
+}

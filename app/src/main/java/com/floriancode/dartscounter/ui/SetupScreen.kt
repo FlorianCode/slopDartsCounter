@@ -42,6 +42,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.floriancode.dartscounter.game.FinishRule
 import com.floriancode.dartscounter.game.GameViewModel
+import com.floriancode.dartscounter.game.InputMethod
 import com.floriancode.dartscounter.game.ScoreMode
 
 @Composable
@@ -149,6 +150,30 @@ fun SetupScreen(viewModel: GameViewModel) {
                     }
                 }
             }
+
+            Text(text = "Eingabemethode", style = MaterialTheme.typography.titleMedium)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                InputMethod.entries.forEach { method ->
+                    FilterChip(
+                        selected = viewModel.inputMethod == method,
+                        onClick = { viewModel.updateInputMethod(method) },
+                        label = {
+                            Text(
+                                text = method.displayName(),
+                                modifier = Modifier.fillMaxWidth(),
+                                textAlign = TextAlign.Center
+                            )
+                        },
+                        modifier = Modifier.weight(1f),
+                        shape = RoundedCornerShape(16.dp)
+                    )
+                }
+            }
+            Text(
+                text = viewModel.inputMethod.description(),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
 
             Text(text = "Spieler", style = MaterialTheme.typography.titleMedium)
             Row(

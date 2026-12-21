@@ -1,6 +1,8 @@
 package com.floriancode.dartscounter.ui
 
 import com.floriancode.dartscounter.game.FinishRule
+import com.floriancode.dartscounter.game.InputMethod
+import com.floriancode.dartscounter.game.Multiplier
 import com.floriancode.dartscounter.game.ScoreMode
 
 fun ScoreMode.displayName(): String = when (this) {
@@ -23,4 +25,26 @@ fun FinishRule.description(): String = when (this) {
     FinishRule.DOUBLE -> "Letzten Dart als Double oder Bull werfen"
     FinishRule.TRIPLE -> "Letzten Dart als Triple werfen"
     FinishRule.MASTER -> "Letzten Dart als Double oder Triple werfen"
+}
+
+fun InputMethod.displayName(): String = when (this) {
+    InputMethod.NUMBER_THEN_MULTIPLIER -> "Zahl → S/D/T"
+    InputMethod.MULTIPLIER_THEN_NUMBER -> "S/D/T → Zahl"
+}
+
+fun InputMethod.description(): String = when (this) {
+    InputMethod.NUMBER_THEN_MULTIPLIER -> "Ziffern eingeben und danach Single, Double oder Triple antippen"
+    InputMethod.MULTIPLIER_THEN_NUMBER -> "Erst Single, Double oder Triple wählen, dann eine Zahl von 1 bis 20 oder 25 antippen"
+}
+
+fun Multiplier.displayName(): String = when (this) {
+    Multiplier.SINGLE -> "Single"
+    Multiplier.DOUBLE -> "Double"
+    Multiplier.TRIPLE -> "Triple"
+}
+
+fun Multiplier.shortDisplayName(): String = when (this) {
+    Multiplier.SINGLE -> "S"
+    Multiplier.DOUBLE -> "D"
+    Multiplier.TRIPLE -> "T"
 }
