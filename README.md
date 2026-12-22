@@ -6,6 +6,7 @@ Native Android-Darts-Counter im Material-You-Design des Google-Calculators. Die 
 
 - 301, 501 und frei wählbarer Startscore von 1 bis 2000
 - 1 bis 8 Spieler mit Namenseingabe zu jedem neuen Spiel
+- Nochmal spielen am Spielende mit denselben Namen, Startscore, Finish-Regel und Eingabemethode; Namen ändern führt zum Setup
 - Straight Out, Single Out, Double Out, Triple Out und Master Out
 - Zwei während des Spiels umschaltbare Eingabemethoden
 - Stabiler Tastaturbereich unter der Checkout-Kachel mit einheitlichem 8-dp-Abstand und ohne Größenänderung während des Spiels; Undo und Zugende integriert

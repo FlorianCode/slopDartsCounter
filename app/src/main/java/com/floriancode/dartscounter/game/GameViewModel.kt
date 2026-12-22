@@ -86,6 +86,17 @@ class GameViewModel : ViewModel() {
         gameState = newGame.state
     }
 
+    fun restartGame() {
+        val currentState = game?.state ?: return
+        val newGame = DartsGame(
+            startingScore = currentState.startingScore,
+            finishRule = currentState.finishRule,
+            playerNames = currentState.players.map { it.name }
+        )
+        game = newGame
+        gameState = newGame.state
+    }
+
     fun throwDart(number: Int, multiplier: Multiplier) {
         val currentGame = game ?: return
         currentGame.throwDart(number, multiplier)

@@ -398,10 +398,14 @@ private fun WinnerCard(viewModel: GameViewModel, state: GameState, winner: Playe
             )
             Spacer(modifier = Modifier.height(16.dp))
             Button(
-                onClick = viewModel::newGame,
+                onClick = viewModel::restartGame,
                 shape = CircleShape
             ) {
-                Text("Neues Spiel")
+                Text("Nochmal spielen")
+            }
+            Spacer(modifier = Modifier.height(8.dp))
+            TextButton(onClick = viewModel::newGame) {
+                Text("Namen ändern")
             }
         }
     }
