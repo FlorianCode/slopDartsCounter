@@ -43,11 +43,16 @@ import androidx.compose.ui.unit.sp
 import com.floriancode.dartscounter.game.FinishRule
 import com.floriancode.dartscounter.game.GameViewModel
 import com.floriancode.dartscounter.game.InputMethod
+import com.floriancode.dartscounter.game.LegFormat
 import com.floriancode.dartscounter.game.ScoreMode
 
 @Composable
 fun SetupScreen(viewModel: GameViewModel) {
     var finishMenuOpen by remember { mutableStateOf(false) }
+    val setsInputValid = viewModel.setsToWinInput.toIntOrNull()?.let { it > 0 } == true
+    val legsTarget = viewModel.legsTargetInput.toIntOrNull()
+    val legsInputValid = legsTarget != null && legsTarget > 0 &&
+        (viewModel.legFormat == LegFormat.FIRST_TO || legsTarget % 2 == 1)
 
     Scaffold(containerColor = MaterialTheme.colorScheme.background) { innerPadding ->
         Column(
@@ -174,6 +179,92 @@ fun SetupScreen(viewModel: GameViewModel) {
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
+
+            Text(text = "Legs & Sets", style = MaterialTheme.typography.titleMedium)
+            OutlinedButton(
+                onClick = viewModel::toggleSetsConfiguration,
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(16.dp),
+                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp)
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text("Configure Sets")
+                    Text(
+                        text = viewModel.matchConfig?.displayName() ?: "Ungültige Konfiguration",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                Text(
+                    text = if (viewModel.setsConfigured) "▴" else "▾",
+                    fontSize = 20.sp
+                )
+            }
+
+            if (viewModel.setsConfigured) {
+                OutlinedTextField(
+                    value = viewModel.setsToWinInput,
+                    onValueChange = viewModel::updateSetsToWin,
+                    modifier = Modifier.fillMaxWidth(),
+                    label = { Text("Sets: Y") },
+                    supportingText = { Text("First to Y Sets · Y ab 1") },
+                    isError = !setsInputValid,
+                    singleLine = true,
+                    shape = RoundedCornerShape(16.dp),
+                    keyboardOptions = KeyboardOptions(
+                        keyboardType = KeyboardType.Number,
+                        imeAction = ImeAction.Next
+                    )
+                )
+                Text(text = "Legs pro Set", style = MaterialTheme.typography.titleSmall)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    LegFormat.entries.forEach { format ->
+                        FilterChip(
+                            selected = viewModel.legFormat == format,
+                            onClick = { viewModel.updateLegFormat(format) },
+                            label = {
+                                Text(
+                                    text = format.displayName(),
+                                    modifier = Modifier.fillMaxWidth(),
+                                    textAlign = TextAlign.Center
+                                )
+                            },
+                            modifier = Modifier.weight(1f),
+                            shape = RoundedCornerShape(16.dp)
+                        )
+                    }
+                }
+                OutlinedTextField(
+                    value = viewModel.legsTargetInput,
+                    onValueChange = viewModel::updateLegsTarget,
+                    modifier = Modifier.fillMaxWidth(),
+                    label = {
+                        Text(
+                            if (viewModel.legFormat == LegFormat.FIRST_TO) {
+                                "First to X Legs"
+                            } else {
+                                "Best of X Legs"
+                            }
+                        )
+                    },
+                    supportingText = {
+                        Text(
+                            if (viewModel.legFormat == LegFormat.BEST_OF) {
+                                "Ungerade Zahl ab 1 · bei Gleichstand Verlängerung"
+                            } else {
+                                "X ab 1"
+                            }
+                        )
+                    },
+                    isError = !legsInputValid,
+                    singleLine = true,
+                    shape = RoundedCornerShape(16.dp),
+                    keyboardOptions = KeyboardOptions(
+                        keyboardType = KeyboardType.Number,
+                        imeAction = ImeAction.Done
+                    )
+                )
+            }
 
             Text(text = "Spieler", style = MaterialTheme.typography.titleMedium)
             Row(

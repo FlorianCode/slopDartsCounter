@@ -48,4 +48,31 @@ class GameViewModelTest {
         assertNull(viewModel.gameState)
         assertEquals(listOf("", ""), viewModel.playerNames)
     }
+
+    @Test
+    fun restartGameKeepsSetsConfiguration() {
+        val viewModel = GameViewModel()
+        viewModel.updateName(0, "Ada")
+        viewModel.updateName(1, "Ben")
+        viewModel.updateScoreMode(ScoreMode.CUSTOM)
+        viewModel.updateCustomScore("60")
+        viewModel.updateFinishRule(FinishRule.MASTER)
+        viewModel.toggleSetsConfiguration()
+        viewModel.updateSetsToWin("2")
+        viewModel.updateLegsTarget("3")
+        viewModel.updateLegFormat(LegFormat.BEST_OF)
+        viewModel.startGame()
+        viewModel.throwDart(20, Multiplier.TRIPLE)
+
+        viewModel.restartGame()
+
+        val matchState = viewModel.matchState ?: error("Match state missing")
+        assertEquals(MatchConfig(2, LegFormat.BEST_OF, 3), matchState.config)
+        assertEquals(0, matchState.totalLegsPlayed)
+        assertEquals(listOf(0, 0), matchState.setsWon)
+        assertEquals(
+            listOf("Ada", "Ben"),
+            viewModel.gameState?.players?.map { it.name }
+        )
+    }
 }

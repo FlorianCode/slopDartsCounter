@@ -23,13 +23,28 @@ class GameViewModel : ViewModel() {
     var inputMethod by mutableStateOf(InputMethod.NUMBER_THEN_MULTIPLIER)
         private set
 
+    var setsConfigured by mutableStateOf(false)
+        private set
+
+    var setsToWinInput by mutableStateOf("3")
+        private set
+
+    var legsTargetInput by mutableStateOf("3")
+        private set
+
+    var legFormat by mutableStateOf(LegFormat.FIRST_TO)
+        private set
+
     var playerNames by mutableStateOf(List(2) { "" })
         private set
 
     var gameState by mutableStateOf<GameState?>(null)
         private set
 
-    private var game: DartsGame? = null
+    var matchState by mutableStateOf<MatchState?>(null)
+        private set
+
+    private var game: MatchGame? = null
 
     val startingScore: Int
         get() = when (scoreMode) {
@@ -38,8 +53,25 @@ class GameViewModel : ViewModel() {
             ScoreMode.CUSTOM -> customScore.toIntOrNull() ?: 0
         }
 
+    val matchConfig: MatchConfig?
+        get() {
+            if (!setsConfigured) return MatchConfig()
+            val setsToWin = setsToWinInput.toIntOrNull() ?: return null
+            val legsTarget = legsTargetInput.toIntOrNull() ?: return null
+            return try {
+                MatchConfig(
+                    setsToWin = setsToWin,
+                    legFormat = legFormat,
+                    legsTarget = legsTarget
+                )
+            } catch (_: IllegalArgumentException) {
+                null
+            }
+        }
+
     val canStart: Boolean
-        get() = playerNames.all { it.isNotBlank() } && startingScore in 1..2000
+        get() = playerNames.all { it.isNotBlank() } &&
+            startingScore in 1..2000 && matchConfig != null
 
     fun updateScoreMode(mode: ScoreMode) {
         scoreMode = mode
@@ -64,6 +96,22 @@ class GameViewModel : ViewModel() {
         }
     }
 
+    fun toggleSetsConfiguration() {
+        setsConfigured = !setsConfigured
+    }
+
+    fun updateSetsToWin(value: String) {
+        setsToWinInput = value.filter { it.isDigit() }.take(2)
+    }
+
+    fun updateLegsTarget(value: String) {
+        legsTargetInput = value.filter { it.isDigit() }.take(2)
+    }
+
+    fun updateLegFormat(format: LegFormat) {
+        legFormat = format
+    }
+
     fun setPlayerCount(count: Int) {
         val safeCount = count.coerceIn(1, 8)
         playerNames = List(safeCount) { index -> playerNames.getOrElse(index) { "" } }
@@ -77,47 +125,60 @@ class GameViewModel : ViewModel() {
 
     fun startGame() {
         require(canStart)
-        val newGame = DartsGame(
+        game = MatchGame(
             startingScore = startingScore,
             finishRule = finishRule,
-            playerNames = playerNames.map { it.trim() }
+            playerNames = playerNames.map { it.trim() },
+            config = matchConfig ?: MatchConfig()
         )
-        game = newGame
-        gameState = newGame.state
+        publishState()
     }
 
     fun restartGame() {
-        val currentState = game?.state ?: return
-        val newGame = DartsGame(
-            startingScore = currentState.startingScore,
-            finishRule = currentState.finishRule,
-            playerNames = currentState.players.map { it.name }
+        val currentGame = game ?: return
+        game = MatchGame(
+            startingScore = currentGame.startingScore,
+            finishRule = currentGame.finishRule,
+            playerNames = currentGame.playerNames,
+            config = currentGame.config
         )
-        game = newGame
-        gameState = newGame.state
+        publishState()
+    }
+
+    fun nextLeg() {
+        val currentGame = game ?: return
+        currentGame.nextLeg()
+        publishState()
     }
 
     fun throwDart(number: Int, multiplier: Multiplier) {
         val currentGame = game ?: return
         currentGame.throwDart(number, multiplier)
-        gameState = currentGame.state
+        publishState()
     }
 
     fun endTurn() {
         val currentGame = game ?: return
         currentGame.endTurn()
-        gameState = currentGame.state
+        publishState()
     }
 
     fun undo() {
         val currentGame = game ?: return
         currentGame.undo()
-        gameState = currentGame.state
+        publishState()
     }
 
     fun newGame() {
         game = null
         gameState = null
+        matchState = null
         playerNames = List(playerNames.size) { "" }
+    }
+
+    private fun publishState() {
+        val currentGame = game ?: return
+        gameState = currentGame.gameState
+        matchState = currentGame.state
     }
 }

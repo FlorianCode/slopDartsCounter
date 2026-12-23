@@ -248,7 +248,7 @@ private fun MultiplierThenNumberKeypad(
             Box(modifier = Modifier.weight(1f)) {
                 CalculatorButton(
                     text = "Miss",
-                    onClick = { onThrow(0, Multiplier.SINGLE) },
+                    onClick = { onThrow(0, selectedMultiplier) },
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(56.dp),

@@ -2,8 +2,11 @@ package com.floriancode.dartscounter.ui
 
 import com.floriancode.dartscounter.game.FinishRule
 import com.floriancode.dartscounter.game.InputMethod
+import com.floriancode.dartscounter.game.LegFormat
+import com.floriancode.dartscounter.game.MatchConfig
 import com.floriancode.dartscounter.game.Multiplier
 import com.floriancode.dartscounter.game.ScoreMode
+import java.util.Locale
 
 fun ScoreMode.displayName(): String = when (this) {
     ScoreMode.SCORE_301 -> "301"
@@ -42,3 +45,25 @@ fun Multiplier.shortDisplayName(): String = when (this) {
     Multiplier.DOUBLE -> "D"
     Multiplier.TRIPLE -> "T"
 }
+
+fun LegFormat.displayName(): String = when (this) {
+    LegFormat.FIRST_TO -> "First to X"
+    LegFormat.BEST_OF -> "Best of X"
+}
+
+fun MatchConfig.displayName(): String {
+    if (isSingleLeg) return "1 Leg"
+    val legs = when (legFormat) {
+        LegFormat.FIRST_TO -> "First to $legsTarget Legs"
+        LegFormat.BEST_OF -> "Best of $legsTarget Legs"
+    }
+    return "First to $setsToWin Sets · $legs"
+}
+
+fun formatAverage(value: Double?): String = value?.let {
+    String.format(Locale.GERMANY, "%.2f", it)
+} ?: "—"
+
+fun formatPercent(value: Double?): String = value?.let {
+    String.format(Locale.GERMANY, "%.1f %%", it)
+} ?: "—"

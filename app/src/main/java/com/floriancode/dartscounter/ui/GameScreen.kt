@@ -47,8 +47,10 @@ import com.floriancode.dartscounter.game.CheckoutFinder
 import com.floriancode.dartscounter.game.GameState
 import com.floriancode.dartscounter.game.GameViewModel
 import com.floriancode.dartscounter.game.InputMethod
+import com.floriancode.dartscounter.game.MatchState
 import com.floriancode.dartscounter.game.Multiplier
 import com.floriancode.dartscounter.game.PlayerState
+import com.floriancode.dartscounter.game.PlayerStatistics
 import com.floriancode.dartscounter.sound.DartSoundPlayer
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -57,6 +59,7 @@ fun GameScreen(viewModel: GameViewModel, state: GameState) {
     var input by rememberSaveable { mutableStateOf("") }
     var selectedMultiplier by rememberSaveable { mutableStateOf(Multiplier.SINGLE) }
     var confirmNewGame by rememberSaveable { mutableStateOf(false) }
+    val matchState = viewModel.matchState ?: return
     val context = LocalContext.current
     val soundPlayer = remember { DartSoundPlayer(context.applicationContext) }
     val currentPlayer = state.players[state.currentPlayerIndex]
@@ -105,9 +108,16 @@ fun GameScreen(viewModel: GameViewModel, state: GameState) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         Text(text = "Darts", style = MaterialTheme.typography.titleMedium)
                         Text(
-                            text = viewModel.inputMethod.displayName(),
+                            text = if (matchState.config.isSingleLeg) {
+                                viewModel.inputMethod.displayName()
+                            } else {
+                                "Sets ${matchState.setsWon.joinToString("-")} · " +
+                                    "Legs ${matchState.legsWon.joinToString("-")}"
+                            },
                             style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                     }
                 },
@@ -143,7 +153,7 @@ fun GameScreen(viewModel: GameViewModel, state: GameState) {
                     .verticalScroll(rememberScrollState())
                     .padding(horizontal = 12.dp)
             ) {
-                PlayerScoreRow(state)
+                PlayerScoreRow(state, matchState)
                 Spacer(modifier = Modifier.height(12.dp))
                 ScoreDisplay(
                     state = state,
@@ -158,7 +168,7 @@ fun GameScreen(viewModel: GameViewModel, state: GameState) {
                     Spacer(modifier = Modifier.height(8.dp))
                 } else {
                     Spacer(modifier = Modifier.height(12.dp))
-                    WinnerCard(viewModel, state, winner)
+                    WinnerCard(viewModel, state, matchState)
                     Spacer(modifier = Modifier.height(12.dp))
                 }
             }
@@ -202,10 +212,11 @@ fun GameScreen(viewModel: GameViewModel, state: GameState) {
 }
 
 @Composable
-private fun PlayerScoreRow(state: GameState) {
+private fun PlayerScoreRow(state: GameState, matchState: MatchState) {
     LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         itemsIndexed(state.players) { index, player ->
             val active = index == state.currentPlayerIndex && state.winnerIndex == null
+            val statistics = matchState.statistics[index]
             Surface(
                 modifier = Modifier.width(132.dp),
                 shape = RoundedCornerShape(20.dp),
@@ -232,6 +243,21 @@ private fun PlayerScoreRow(state: GameState) {
                         style = MaterialTheme.typography.headlineSmall,
                         fontWeight = FontWeight.Bold
                     )
+                    Text(
+                        text = "Ø ${formatAverage(statistics.threeDartAverage)}",
+                        maxLines = 1,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    if (!matchState.config.isSingleLeg) {
+                        Text(
+                            text = "Sets ${statistics.setsWon} · Legs ${matchState.legsWon[index]}",
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
                 }
             }
         }
@@ -372,41 +398,185 @@ private fun InfoTile(title: String, value: String) {
 }
 
 @Composable
-private fun WinnerCard(viewModel: GameViewModel, state: GameState, winner: PlayerState) {
+private fun WinnerCard(viewModel: GameViewModel, state: GameState, matchState: MatchState) {
+    val matchWinnerIndex = matchState.matchWinnerIndex
+    val displayWinnerIndex = matchWinnerIndex
+        ?: matchState.legSetWinnerIndex
+        ?: state.winnerIndex
+        ?: return
+    val title = when {
+        matchWinnerIndex != null -> "Game Shot!"
+        matchState.legSetWinnerIndex != null -> "Set gewonnen!"
+        else -> "Leg gewonnen!"
+    }
+    val resultText = when {
+        matchWinnerIndex != null -> "den Match"
+        matchState.legSetWinnerIndex != null -> "das Set"
+        else -> "das Leg"
+    }
+
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(28.dp),
         color = MaterialTheme.colorScheme.primaryContainer
     ) {
         Column(
-            modifier = Modifier.padding(24.dp),
+            modifier = Modifier.padding(20.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Text(
-                text = "Game Shot!",
+                text = title,
                 style = MaterialTheme.typography.headlineMedium,
                 fontWeight = FontWeight.Bold
             )
             Text(
-                text = "${winner.name} gewinnt",
+                text = "${state.players[displayWinnerIndex].name} gewinnt $resultText",
                 style = MaterialTheme.typography.headlineSmall,
                 textAlign = TextAlign.Center
             )
             Text(
                 text = "${state.startingScore} · ${state.finishRule.displayName()}",
-                style = MaterialTheme.typography.bodyMedium
+                style = MaterialTheme.typography.bodyMedium,
+                textAlign = TextAlign.Center
             )
+            Text(
+                text = matchState.config.displayName(),
+                style = MaterialTheme.typography.bodySmall,
+                textAlign = TextAlign.Center,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            if (!matchState.config.isSingleLeg) {
+                Text(
+                    text = "Sets ${matchState.setsWon.joinToString(" : ")} · " +
+                        "${matchState.totalLegsPlayed} Legs",
+                    style = MaterialTheme.typography.bodySmall,
+                    textAlign = TextAlign.Center,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
             Spacer(modifier = Modifier.height(16.dp))
-            Button(
-                onClick = viewModel::restartGame,
-                shape = CircleShape
-            ) {
-                Text("Nochmal spielen")
+            matchState.statistics.forEachIndexed { index, statistics ->
+                StatisticsCard(state.players[index].name, statistics)
+                Spacer(modifier = Modifier.height(8.dp))
             }
             Spacer(modifier = Modifier.height(8.dp))
+            if (matchWinnerIndex == null) {
+                Button(
+                    onClick = viewModel::nextLeg,
+                    shape = CircleShape
+                ) {
+                    Text("Nächstes Leg")
+                }
+                Spacer(modifier = Modifier.height(8.dp))
+                TextButton(onClick = viewModel::restartGame) {
+                    Text("Match neu starten")
+                }
+            } else {
+                Button(
+                    onClick = viewModel::restartGame,
+                    shape = CircleShape
+                ) {
+                    Text("Nochmal spielen")
+                }
+                Spacer(modifier = Modifier.height(8.dp))
+            }
             TextButton(onClick = viewModel::newGame) {
                 Text("Namen ändern")
             }
         }
+    }
+}
+
+@Composable
+private fun StatisticsCard(playerName: String, statistics: PlayerStatistics) {
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(20.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerLow
+    ) {
+        Column(modifier = Modifier.padding(12.dp)) {
+            Text(
+                text = playerName,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.Bold
+            )
+            Text(
+                text = "${statistics.dartsThrown} Darts · ${statistics.legsWon} Legs · " +
+                    "${statistics.setsWon} Sets",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Spacer(modifier = Modifier.height(8.dp))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                StatisticValue(
+                    label = "3-Dart Ø",
+                    value = formatAverage(statistics.threeDartAverage),
+                    modifier = Modifier.weight(1f)
+                )
+                StatisticValue(
+                    label = "First 9 Ø",
+                    value = formatAverage(statistics.first9Average),
+                    modifier = Modifier.weight(1f)
+                )
+                StatisticValue(
+                    label = "Double ${statistics.doubleHits}/${statistics.doubleAttempts}",
+                    value = formatPercent(statistics.doubleQuote),
+                    modifier = Modifier.weight(1f)
+                )
+            }
+            Spacer(modifier = Modifier.height(8.dp))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                StatisticValue(
+                    label = "180er",
+                    value = statistics.one80s.toString(),
+                    modifier = Modifier.weight(1f)
+                )
+                StatisticValue(
+                    label = "Bestes Finish",
+                    value = statistics.highestCheckout?.toString() ?: "—",
+                    modifier = Modifier.weight(1f)
+                )
+                StatisticValue(
+                    label = "Busts",
+                    value = statistics.busts.toString(),
+                    modifier = Modifier.weight(1f)
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun StatisticValue(
+    label: String,
+    value: String,
+    modifier: Modifier = Modifier
+) {
+    Column(
+        modifier = modifier,
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Text(
+            text = value,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.Bold
+        )
+        Text(
+            text = label,
+            maxLines = 2,
+            textAlign = TextAlign.Center,
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
     }
 }

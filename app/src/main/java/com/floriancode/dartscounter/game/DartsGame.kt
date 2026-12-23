@@ -77,7 +77,8 @@ data class GameState(
 class DartsGame(
     startingScore: Int,
     finishRule: FinishRule,
-    playerNames: List<String>
+    playerNames: List<String>,
+    startingPlayerIndex: Int = 0
 ) {
     var state: GameState
         private set
@@ -88,10 +89,12 @@ class DartsGame(
         require(startingScore > 0)
         require(playerNames.isNotEmpty())
         require(playerNames.all { it.isNotBlank() })
+        require(startingPlayerIndex in playerNames.indices)
         state = GameState(
             startingScore = startingScore,
             finishRule = finishRule,
-            players = playerNames.map { PlayerState(it.trim(), startingScore) }
+            players = playerNames.map { PlayerState(it.trim(), startingScore) },
+            currentPlayerIndex = startingPlayerIndex
         )
     }
 
@@ -99,7 +102,7 @@ class DartsGame(
         check(state.winnerIndex == null)
         val validNumber = number in 1..20 ||
             number == 25 && multiplier != Multiplier.TRIPLE ||
-            number == 0 && multiplier == Multiplier.SINGLE
+            number == 0
         require(validNumber)
 
         val playerIndex = state.currentPlayerIndex
